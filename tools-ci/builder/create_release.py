@@ -1,3 +1,5 @@
+"""Собирает release bundle и сохраняет происхождение backend/frontend в manifest."""
+
 from pathlib import Path
 import os
 import re
@@ -24,6 +26,7 @@ from simple_deploy.release.manifest import (
     build_release_manifest,
     load_release_manifest,
     release_bundle_from_manifest,
+    release_frontend_version,
     write_release_manifest_file,
 )
 
@@ -105,6 +108,10 @@ def write_release_manifest(
     frontend_repo: dict[str, str] | None = None,
     reused_frontend_version: str = "",
 ) -> dict:
+    """Пишет manifest и registry bundle, сохраняя встроенную версию reuse-frontend.
+
+    Источник версии — manifest исходного релиза; baseline контуров не меняется.
+    """
     release_root = Path(get_required_env("RELEASE_ROOT_WINDOWS"))
     release_dir = release_root / build_version
     manifest = build_release_manifest(
@@ -116,6 +123,9 @@ def write_release_manifest(
     if reused_frontend_version:
         manifest["artifacts"]["frontend_reuse"] = {
             "source_build_version": reused_frontend_version,
+            "embedded_build_version": release_frontend_version(
+                release_root / reused_frontend_version, reused_frontend_version
+            ),
         }
     manifest_path = write_release_manifest_file(release_dir, manifest)
     print(f"Release manifest created: {manifest_path}", flush=True)

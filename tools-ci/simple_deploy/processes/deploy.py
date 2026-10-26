@@ -41,6 +41,7 @@ from simple_deploy.processes.mark import (
 )
 from simple_deploy.processes.notifications import send_outlook_success_email
 from simple_deploy.registry.state import validate_contour
+from simple_deploy.release.manifest import release_frontend_version
 from simple_deploy.release.artifacts import (
     require_artifact,
     resolve_artifacts,
@@ -81,6 +82,12 @@ def deploy(request: DeployRequest) -> ProcessResult:
 
     success_recorded = False
     try:
+        frontend_version = build_version
+        if runtime.get("healthcheck_enabled", True) and runtime.get(
+            "portal_version_check_enabled", True
+        ):
+            frontend_version = release_frontend_version(release_dir, build_version)
+            job_log(f"DEPLOY ожидаемая версия frontend: {frontend_version}")
         artifacts = resolve_artifacts(env, build_version, release_dir)
         app_user = require_value(env, "APP_VM_USER")
         app_host = require_value(env, "APP_VM_HOST")
@@ -218,7 +225,7 @@ def deploy(request: DeployRequest) -> ProcessResult:
             run_service_steps(env, runtime, "after_frontend_unpack")
 
         if runtime.get("healthcheck_enabled", True):
-            healthcheck(env, runtime, build_version)
+            healthcheck(env, runtime, frontend_version)
         else:
             job_log("SKIP healthcheck: disabled")
 
@@ -235,6 +242,7 @@ def deploy(request: DeployRequest) -> ProcessResult:
             env, runtime, build_version, release_dir, artifacts
         )
     except Exception as exc:
+        job_log(f"FAIL deploy: {exc}")
         if not success_recorded:
             mark_contour_failed_best_effort(
                 contour, build_version, release_dir, exc

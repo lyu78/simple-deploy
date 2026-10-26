@@ -197,7 +197,8 @@ service step дословно и иначе получает `Interactive authen
 ## Финальный healthcheck портала
 
 После deploy runner проверяет HTTP-доступность `https://DEV_DOMAIN/`, затем ищет
-текущий `build_version`:
+версию frontend: для обычной сборки это текущий `build_version`, для
+`--reuse-frontend` — встроенная версия исходного frontend из manifest:
 
 1. в HTML главной страницы;
 2. если это React и версия не найдена в HTML - в JS assets из `<script src=...>`
@@ -210,6 +211,14 @@ service step дословно и иначе получает `Interactive authen
 ```
 
 Количество JS assets ограничивается `portal_version_asset_limit`.
+
+Проверка выполняется и в `app-only`. Новые reuse-manifest сохраняют
+`artifacts.frontend_reuse.embedded_build_version`, чтобы повторное использование
+не требовало исходных директорий при deploy. Для старых manifest runner проходит
+цепочку `source_build_version` в соседних релизах; при отсутствии исходного
+manifest использует его номер как версию frontend. Если недоступен промежуточный
+релиз старой цепочки reuse, определить исходную встроенную версию таким способом
+невозможно. Успех по-прежнему фиксируется для размещаемого релиза.
 
 ## Почтовое уведомление Outlook
 

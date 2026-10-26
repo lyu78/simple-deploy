@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import datetime
 import json
 from pathlib import Path
+import re
 
 from simple_deploy.entities.release import (
     ReleaseArtifactRef,
@@ -172,6 +173,42 @@ def load_release_manifest(release_dir: Path) -> dict | None:
         return json.load(file)
 
 
+def release_frontend_version(release_dir: Path, build_version: str) -> str:
+    """Возвращает встроенную версию frontend для проверки портала.
+
+    Новые reuse-manifest хранят ее явно. Для старых читается цепочка
+    source_build_version в соседних релизах; если исходный manifest отсутствует,
+    его версия считается версией frontend (best-effort для старых пакетов).
+    Обычный релиз и релиз без manifest используют переданный build_version.
+    Функция только читает manifest и не меняет baseline.
+    """
+    seen: set[Path] = set()
+    while True:
+        resolved = release_dir.resolve()
+        if resolved in seen:
+            raise RuntimeError("Цикл frontend_reuse в manifest релизов")
+        seen.add(resolved)
+        manifest = load_release_manifest(release_dir)
+        reuse = (manifest or {}).get("artifacts", {}).get("frontend_reuse")
+        if reuse is None:
+            return build_version
+        if not isinstance(reuse, dict):
+            raise RuntimeError("Некорректный frontend_reuse в manifest релиза")
+        embedded = reuse.get("embedded_build_version")
+        source = reuse.get("source_build_version")
+        version = embedded if embedded is not None else source
+        if (
+            not isinstance(version, str)
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", version)
+            or ".." in version
+        ):
+            raise RuntimeError("Некорректная версия frontend в manifest релиза")
+        if embedded is not None:
+            return embedded
+        release_dir = release_dir.parent / version
+        build_version = version
+
+
 def release_backend_commit(release_dir: Path) -> str:
     """
     Возвращает backend commit из manifest релиза.
@@ -236,5 +273,6 @@ __all__ = [
     "load_release_manifest",
     "release_bundle_from_manifest",
     "release_backend_commit",
+    "release_frontend_version",
     "write_release_manifest_file",
 ]

@@ -107,6 +107,9 @@ class CreateReleaseStateTests(unittest.TestCase):
                 "SIMPLE_DEPLOY_STATE_DB": str(root / STATE_DB_NAME),
                 "BACKEND_SOURCE_REPO_PATH": "backend-source",
             }
+            create_release.write_release_manifest_file(root / "1.2.2", {
+                "artifacts": {"frontend_reuse": {"source_build_version": "1.2.1"}}
+            })
             frontend_repo = {
                 "source_repo_path": "frontend-source",
                 "source_remote_url": "https://example/frontend.git",
@@ -130,6 +133,9 @@ class CreateReleaseStateTests(unittest.TestCase):
             self.assertEqual(manifest["repositories"]["frontend"]["commit_sha"], TEST_FRONTEND_COMMIT)
             self.assertEqual(
                 manifest["artifacts"]["frontend_reuse"]["source_build_version"], "1.2.2"
+            )
+            self.assertEqual(
+                manifest["artifacts"]["frontend_reuse"]["embedded_build_version"], "1.2.1"
             )
 
     def test_main_records_failed_build_attempt(self):
