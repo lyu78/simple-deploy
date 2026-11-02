@@ -12,14 +12,16 @@ from simple_deploy.release.artifacts import Artifact
 
 
 def management_commands(env: dict[str, str], runtime: dict) -> list[str]:
-    """Возвращает runtime management-команды или Django defaults."""
+    """Возвращает runtime-команды или подготовку Django и кэша Gunicorn."""
     configured = runtime.get("management_commands", [])
     if configured:
         return configured
     manage_py = require_value(env, "APP_MANAGE_PY_PATH")
+    gunicorn_conf = PurePosixPath(manage_py).with_name("gunicorn.conf.py")
     return [
         f"python {sh_quote(manage_py)} migrate --fake",
         f"python {sh_quote(manage_py)} sync_action_role",
+        f"python -m py_compile {sh_quote(gunicorn_conf)}",
     ]
 
 

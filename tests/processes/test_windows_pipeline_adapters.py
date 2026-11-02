@@ -26,6 +26,7 @@ class WindowsPipelineAdapterTests(WindowsPipelineTestCase):
             [
                 "python 'manage.py' migrate --fake",
                 "python 'manage.py' sync_action_role",
+                "python -m py_compile 'gunicorn.conf.py'",
             ],
         )
 

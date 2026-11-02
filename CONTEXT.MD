@@ -76,14 +76,19 @@ backup, `BACKUP_ROOT_BASE`. Проверка выводит effective `id`, `sta
 `BACKEND_RELEASE_PATH`; дефолтное значение `BACKEND_APP_ROOT_DIR` -
 `example_backend_app`.
 
-Django management-команды выполняются после распаковки так:
+Django management-команды и подготовка кэша Gunicorn выполняются после распаковки так:
 
 ```bash
 cd "$APP_WORKDIR"
 . "$APP_VENV_ACTIVATE_PATH"
 python "$APP_MANAGE_PY_PATH" migrate --fake
 python "$APP_MANAGE_PY_PATH" sync_action_role
+python -m py_compile "$(dirname "$APP_MANAGE_PY_PATH")/gunicorn.conf.py"
 ```
+
+`gunicorn.conf.py` должен находиться рядом с `manage.py`. Компиляция создает
+его Python-кэш от пользователя деплоя до запуска Gunicorn в `after_migrate`,
+не выполняя код конфига. Отсутствие файла или ошибка компиляции останавливает deploy.
 
 Если `management_commands` в `tools-ci/windows_pipeline.local.json` пустой, runner строит
 команды из `APP_MANAGE_PY_PATH`. Если локальный `tools-ci/windows_pipeline.local.json`
