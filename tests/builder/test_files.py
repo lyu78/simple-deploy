@@ -19,11 +19,15 @@ from src.files import (  # noqa: E402
 
 
 class BuilderFileTests(unittest.TestCase):
-    def test_clear_directory_contents_preserves_git_and_venv(self):
+    def test_clear_directory_contents_preserves_git_venv_and_node_modules(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / ".git").mkdir()
             (root / ".venv").mkdir()
+            dependency = root / "node_modules" / "@esbuild" / "win32-x64"
+            dependency.mkdir(parents=True)
+            executable = dependency / "esbuild.exe"
+            executable.write_bytes(b"installed dependency")
             (root / "remove.txt").write_text("x", encoding="utf-8")
             (root / "remove_dir").mkdir()
             (root / "remove_dir" / "nested.txt").write_text(
@@ -34,6 +38,7 @@ class BuilderFileTests(unittest.TestCase):
 
             self.assertTrue((root / ".git").is_dir())
             self.assertTrue((root / ".venv").is_dir())
+            self.assertEqual(executable.read_bytes(), b"installed dependency")
             self.assertFalse((root / "remove.txt").exists())
             self.assertFalse((root / "remove_dir").exists())
 

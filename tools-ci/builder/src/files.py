@@ -3,12 +3,15 @@ import shutil
 import logging
 from simple_deploy.core.repositories import require_distinct_repositories
 
-INCLUDE_ITEM = [".git", ".venv"]
+INCLUDE_ITEM = [".git", ".venv", "node_modules"]
 EXCLUDE_ITEM = [".git", ".venv", "archives", "build", "build_scripts", "node_modules"]
 
 
 def clear_directory_contents(directory_path):
-    """Удаляет все содержимое указанной директории, кроме .git"""
+    """Очищает каталог, сохраняя .git, .venv и node_modules.
+
+    Установленные зависимости остаются в target для последующего npm install.
+    """
     logging.info(f"\n--- Очищаю содержимое {directory_path} ---")
 
     if not os.path.exists(directory_path):
