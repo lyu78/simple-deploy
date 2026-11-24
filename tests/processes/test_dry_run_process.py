@@ -19,6 +19,26 @@ class DryRunProcessTests(unittest.TestCase):
         env["GIT_BASH_PATH"] = sys.executable
         return env
 
+    def test_skip_target_network_keeps_source_and_local_repo_checks(self):
+        env = self._env()
+        runtime = {"healthcheck_enabled": False, "maintenance_stub_enabled": False,
+                   "outlook_email_enabled": False}
+        with patch("simple_deploy.processes.dry_run.require_dry_run_local_files"), \
+             patch("simple_deploy.processes.dry_run.load_env", return_value=env), \
+             patch("simple_deploy.processes.dry_run.load_runtime_config", return_value=(runtime, [])), \
+             patch("simple_deploy.processes.dry_run.check_runtime_config", return_value=True), \
+             patch("simple_deploy.processes.dry_run.check_ssh_runtime", return_value={"app": False, "db": False}), \
+             self._patched_read_only_checks() as calls:
+            result = dry_run(DryRunRequest(skip_target_remote_sync=True))
+        self.assertTrue(result.ok)
+        repo_names = [call.args[1] for call in calls["check_repo"].call_args_list]
+        network_names = [call.args[1] for call in calls["check_origin_network"].call_args_list]
+        self.assertIn("backend target repo", repo_names)
+        self.assertIn("frontend target repo", repo_names)
+        self.assertEqual(len(network_names), 2)
+        self.assertTrue(all("source repo" in name for name in network_names))
+
+
     def test_required_env_keys_app_only_excludes_db_connection_keys(self):
         keys = set(required_env_keys(app_only=True))
 

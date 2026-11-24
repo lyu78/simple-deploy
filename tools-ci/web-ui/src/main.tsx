@@ -123,6 +123,7 @@ type JobFormState = {
   timeout: string;
   reuseFrontend: boolean;
   reuseFrontendVersion: string;
+  skipTargetRemoteSync: boolean;
   latest: boolean;
   includeDataMigrationSql: boolean;
   includeSetDefaultSql: boolean;
@@ -165,6 +166,7 @@ const defaultForm: JobFormState = {
   timeout: "3600",
   reuseFrontend: false,
   reuseFrontendVersion: "",
+  skipTargetRemoteSync: true,
   latest: true,
   includeDataMigrationSql: false,
   includeSetDefaultSql: false,
@@ -194,6 +196,7 @@ function jobPayload(form: JobFormState): Record<string, unknown> {
   if (form.kind === "dry_run") {
     return {
       skip_data_sql_artifacts: true,
+      skip_target_remote_sync: form.skipTargetRemoteSync,
       app_only: form.appOnly
     };
   }
@@ -201,6 +204,7 @@ function jobPayload(form: JobFormState): Record<string, unknown> {
     return {
       timeout,
       reuse_frontend: form.reuseFrontend ? form.reuseFrontendVersion : "",
+      skip_target_remote_sync: form.skipTargetRemoteSync,
       skip_data_sql_artifacts: true
     };
   }
@@ -559,6 +563,16 @@ function JobCreateForm({
         </label>
       ) : null}
       <div className="check-group">
+        {["build", "dry_run"].includes(form.kind) ? (
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={form.skipTargetRemoteSync}
+              onChange={(event) => setForm((current) => ({ ...current, skipTargetRemoteSync: event.target.checked }))}
+            />
+            Не синхронизировать target с удалённым репозиторием
+          </label>
+        ) : null}
         {form.kind === "build" ? (
           <label className="check-row">
             <input

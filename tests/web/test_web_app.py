@@ -146,6 +146,7 @@ class WebAppTests(unittest.TestCase):
                                     ),
                                     "timeout": 77,
                                     "reuse_frontend": TEST_BUILD_VERSION,
+                                    "skip_target_remote_sync": True,
                                     "skip_data_sql_artifacts": True,
                                 },
                             },
@@ -248,6 +249,7 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(created_job["status"], "queued")
         self.assertIn("skip_data_sql_artifacts", created_job["payload_json"])
         self.assertIn(f'"reuse_frontend": "{TEST_BUILD_VERSION}"', created_job["payload_json"])
+        self.assertIn('"skip_target_remote_sync": true', created_job["payload_json"])
         created_deploy_job = created_deploy_job_response.json()
         self.assertEqual(created_deploy_job["kind"], "deploy")
         self.assertEqual(created_deploy_job["contour"], "dev")

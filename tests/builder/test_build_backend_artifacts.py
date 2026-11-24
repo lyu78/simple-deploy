@@ -991,6 +991,30 @@ class BuildBackendArtifactTests(unittest.TestCase):
         self.assertEqual(archive_env["BACKEND_REPO_ROOT_BASH"], BACKEND_SOURCE_REPO_BASH)
         self.assertEqual(archive_env["BACKEND_APP_ROOT_DIR"], BACKEND_APP_ROOT)
 
+    def test_backend_build_without_target_remote_sync(self):
+        env = {
+            "BACKEND_SOURCE_REPO_PATH": BACKEND_SOURCE_REPO_WINDOWS,
+            "BACKEND_TARGET_REPO_PATH": BACKEND_TARGET_REPO_WINDOWS,
+            "GIT_BASH_PATH": "bash",
+            "SIMPLE_DEPLOY_SKIP_TARGET_REMOTE_SYNC": "1",
+        }
+        with patch.dict("os.environ", env), \
+             patch("src.build_backend.check_repo", return_value=True), \
+             patch("src.build_backend.git_checkout_dev", return_value=True), \
+             patch("src.build_backend.git_pull", return_value=True) as pull, \
+             patch("src.build_backend.git_checkout_new_branch", return_value=True), \
+             patch("src.build_backend.sync_source_top_level_items", return_value=True) as sync, \
+             patch("src.build_backend.git_add_commit_local", return_value=True) as local_commit, \
+             patch("src.build_backend.git_add_commit_push") as push, \
+             patch("src.build_backend._create_db_migrations_archives", return_value={}) as sql, \
+             patch("src.build_backend.subprocess.run"):
+            build_backend(TEST_BUILD_VERSION, TEST_RELEASE_BRANCH)
+        pull.assert_called_once_with(BACKEND_SOURCE_REPO_WINDOWS)
+        sync.assert_called_once_with(BACKEND_SOURCE_REPO_WINDOWS, BACKEND_TARGET_REPO_WINDOWS)
+        local_commit.assert_called_once()
+        push.assert_not_called()
+        sql.assert_called_once()
+
     def test_backend_build_exits_on_each_failed_pre_archive_step(self):
         """Backend build прекращается на первом failed git/sync step."""
         env = {

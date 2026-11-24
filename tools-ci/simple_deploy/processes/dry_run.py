@@ -126,9 +126,15 @@ def dry_run(request: DryRunRequest) -> ProcessResult:
         ("backend target repo", env.get("BACKEND_TARGET_REPO_PATH", "")),
         ("frontend target repo", env.get("FRONTEND_TARGET_REPO_PATH", "")),
     ]
-    for name, path in [*source_origins, *target_origins]:
+    for name, path in source_origins:
         origin_url = check_repo(reporter, name, path)
         check_origin_network(reporter, f"{name} origin network", origin_url)
+    for name, path in target_origins:
+        origin_url = check_repo(reporter, name, path)
+        if request.skip_target_remote_sync:
+            reporter.skip(f"{name} origin network", "проверка удалённого target отключена")
+        else:
+            check_origin_network(reporter, f"{name} origin network", origin_url)
 
     check_backend_build_inputs(reporter, env)
     if not app_only:

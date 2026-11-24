@@ -26,9 +26,11 @@ from src.infra import (
     get_new_branch_name,
     get_new_build_version,
     git_add_commit_push,
+    git_add_commit_local,
     git_checkout_dev,
     git_checkout_new_branch,
     git_pull,
+    skip_target_remote_sync,
 )
 from simple_deploy.registry.state import CONTOURS, connect_state_db, get_contour_state
 from simple_deploy.core.repositories import require_distinct_repositories
@@ -551,6 +553,9 @@ def build_backend(
     repo1_path = get_required_env("BACKEND_SOURCE_REPO_PATH")
     repo2_path = get_required_env("BACKEND_TARGET_REPO_PATH")
 
+    if skip_target_remote_sync():
+        logging.info("Backend target: удалённые pull и push отключены")
+
     require_distinct_repositories(repo1_path, repo2_path, "backend source/target")
 
     if not check_repo(repo1_path):
@@ -571,7 +576,7 @@ def build_backend(
         logging.error("git checkout dev failed in backend target repo")
         sys.exit(1)
 
-    if not git_pull(repo2_path):
+    if not skip_target_remote_sync() and not git_pull(repo2_path):
         logging.error("git pull failed in backend target repo")
         sys.exit(1)
 
@@ -586,7 +591,8 @@ def build_backend(
         sys.exit(1)
 
     commit_msg = f"Sync from repo1 to repo2 - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"  # noqa
-    if not git_add_commit_push(repo2_path, commit_msg):
+    commit_target = git_add_commit_local if skip_target_remote_sync() else git_add_commit_push
+    if not commit_target(repo2_path, commit_msg):
         logging.error("Git add/commit/push failed in backend target repo")
         sys.exit(1)
 

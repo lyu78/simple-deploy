@@ -39,7 +39,7 @@ class LocalJobRunnerTests(unittest.TestCase):
 
     def test_create_and_run_local_job_from_application_request(self):
         """Runner восстанавливает request из payload и двигает lifecycle job."""
-        request = BuildRequest(timeout=77, skip_data_sql_artifacts=True)
+        request = BuildRequest(timeout=77, skip_data_sql_artifacts=True, skip_target_remote_sync=True)
         with tempfile.TemporaryDirectory() as tmp:
             db_path = Path(tmp) / STATE_DB_NAME
             with patch.dict(os.environ, {"SIMPLE_DEPLOY_STATE_DB": str(db_path)}):
@@ -55,10 +55,12 @@ class LocalJobRunnerTests(unittest.TestCase):
         self.assertEqual(created.status, "queued")
         self.assertEqual(restored.timeout, 77)
         self.assertTrue(restored.skip_data_sql_artifacts)
+        self.assertTrue(restored.skip_target_remote_sync)
         self.assertEqual(result.job.status, "success")
         self.assertTrue(result.process_result.ok)
         run_mock.assert_called_once()
         self.assertEqual(run_mock.call_args.args[0].timeout, 77)
+        self.assertTrue(run_mock.call_args.args[0].skip_target_remote_sync)
 
     def test_run_local_job_records_failure_result(self):
         """Runner фиксирует failed job, если use case вернул неуспешный result."""

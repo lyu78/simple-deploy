@@ -42,6 +42,7 @@ def dry_run_request_from_args(args: argparse.Namespace) -> DryRunRequest:
     return DryRunRequest(
         **_env_file_kwargs(args),
         **_runtime_config_kwargs(args),
+        skip_target_remote_sync=getattr(args, "skip_target_remote_sync", False),
         skip_data_sql_artifacts=getattr(
             args, "skip_data_sql_artifacts", False
         ),
@@ -55,6 +56,7 @@ def build_request_from_args(args: argparse.Namespace) -> BuildRequest:
         **_env_file_kwargs(args),
         timeout=getattr(args, "timeout", DEFAULT_REQUEST_TIMEOUT_SECONDS),
         reuse_frontend=getattr(args, "reuse_frontend", ""),
+        skip_target_remote_sync=getattr(args, "skip_target_remote_sync", False),
         skip_data_sql_artifacts=getattr(
             args, "skip_data_sql_artifacts", False
         ),

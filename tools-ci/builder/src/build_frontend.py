@@ -10,6 +10,8 @@ from src.infra import (
     git_pull,
     git_checkout_new_branch,
     git_add_commit_push,
+    git_add_commit_local,
+    skip_target_remote_sync,
     get_new_branch_name,
     get_new_build_version,
     git_npm_i,
@@ -38,6 +40,9 @@ def build_frontend(
 
     REPO1_PATH = get_required_env("FRONTEND_SOURCE_REPO_PATH")
     REPO2_PATH = get_required_env("FRONTEND_TARGET_REPO_PATH")
+
+    if skip_target_remote_sync():
+        logging.info("Frontend target: удалённые pull и push отключены")
 
     require_distinct_repositories(REPO1_PATH, REPO2_PATH, "frontend source/target")
 
@@ -69,7 +74,7 @@ def build_frontend(
         )
         sys.exit(1)
 
-    if not git_pull(REPO2_PATH):
+    if not skip_target_remote_sync() and not git_pull(REPO2_PATH):
         logging.error("Ошибка при выполнении git pull в репозитории №2")
         sys.exit(1)
 
@@ -103,7 +108,8 @@ def build_frontend(
 
     commit_msg = f"Sync from repo1 to repo2 - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"  # noqa
 
-    if not git_add_commit_push(REPO2_PATH, commit_msg):
+    commit_target = git_add_commit_local if skip_target_remote_sync() else git_add_commit_push
+    if not commit_target(REPO2_PATH, commit_msg):
         logging.error("Ошибка при выполнении git операций в репозитории №2")
         sys.exit(1)
 

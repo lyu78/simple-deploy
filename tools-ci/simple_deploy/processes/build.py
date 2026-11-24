@@ -41,6 +41,9 @@ def build(request: BuildRequest) -> ProcessResult:
         prepare_frontend_env_files(env)
     build_env = prepare_build_env(env)
     build_env["SIMPLE_DEPLOY_REUSE_FRONTEND"] = request.reuse_frontend
+    build_env["SIMPLE_DEPLOY_SKIP_TARGET_REMOTE_SYNC"] = (
+        "1" if request.skip_target_remote_sync else "0"
+    )
     build_env[INCLUDE_DATA_SQL_ENV] = (
         "1"
         if data_sql_artifacts_enabled(request.skip_data_sql_artifacts)

@@ -66,6 +66,11 @@ class _TimedEnvFilesRequestBase(_EnvFilesRequestBase):
 class DryRunRequest(_EnvFilesRequestBase):
     """Request preflight-проверок без build/deploy side effects."""
 
+    skip_target_remote_sync: StrictBool = Field(
+        default=False,
+        description="Не проверять сетевую доступность удалённых target-репозиториев.",
+    )
+
     config_file: Path = Field(
         default=DEFAULT_CONFIG_FILE,
         description=(
@@ -94,6 +99,10 @@ class BuildRequest(_TimedEnvFilesRequestBase):
     reuse_frontend: str = Field(
         default="",
         description="Версия готового релиза, из которого берутся frontend-архивы.",
+    )
+    skip_target_remote_sync: StrictBool = Field(
+        default=False,
+        description="Не выполнять pull и push удалённых target-репозиториев.",
     )
 
     skip_data_sql_artifacts: StrictBool = Field(

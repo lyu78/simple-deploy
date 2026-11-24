@@ -69,6 +69,7 @@ class ProcessBuildTests(unittest.TestCase):
             env_file=DEFAULT_ENV_FILE,
             secrets_file=DEFAULT_SECRETS_FILE,
             timeout=123,
+            skip_target_remote_sync=True,
             include_data_sql=False,
             skip_data_sql_artifacts=False,
         )
@@ -110,6 +111,7 @@ class ProcessBuildTests(unittest.TestCase):
         self.assertEqual(stream_mock.call_args.kwargs["cwd"], BUILDER_ROOT)
         self.assertEqual(stream_mock.call_args.kwargs["timeout"], 123)
         self.assertEqual(stream_mock.call_args.kwargs["env"]["BASE"], "1")
+        self.assertEqual(stream_mock.call_args.kwargs["env"]["SIMPLE_DEPLOY_SKIP_TARGET_REMOTE_SYNC"], "1")
         self.assertEqual(
             stream_mock.call_args.kwargs["env"][
                 "SIMPLE_DEPLOY_INCLUDE_DATA_SQL"

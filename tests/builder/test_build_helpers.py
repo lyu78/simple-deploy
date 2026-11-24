@@ -19,6 +19,16 @@ import src.infra as infra  # noqa: E402
 
 
 class BuilderInfraTests(unittest.TestCase):
+    def test_local_commit_without_push_including_empty_diff(self):
+        for diff_code, expected, commands in [(0, True, 1), (1, True, 2), (2, False, 1)]:
+            with self.subTest(diff_code=diff_code):
+                with patch("src.infra.run_command", return_value=True) as run:
+                    with patch("src.infra.subprocess.run") as diff:
+                        diff.return_value.returncode = diff_code
+                        self.assertEqual(infra.git_add_commit_local("repo", "msg"), expected)
+                self.assertEqual(run.call_count, commands)
+                self.assertTrue(all("push" not in c.args[0] for c in run.call_args_list))
+
     def test_build_version_and_branch_name_use_env_base_and_timestamp(self):
         class FakeDateTime:
             @classmethod

@@ -1,7 +1,28 @@
 from datetime import datetime
 import logging
+import os
+import subprocess
 
 from src.utils import get_required_env, run_command
+
+
+def skip_target_remote_sync() -> bool:
+    """Возвращает режим локальной синхронизации target без pull и push."""
+    return os.environ.get("SIMPLE_DEPLOY_SKIP_TARGET_REMOTE_SYNC") == "1"
+
+
+def git_add_commit_local(repo_path: str, commit_message: str) -> bool:
+    """Фиксирует локальные изменения target, пропуская commit при пустом diff."""
+    if not run_command("git add .", cwd=repo_path):
+        return False
+    result = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=repo_path)
+    if result.returncode == 0:
+        logging.info("В target нет изменений для локального commit")
+        return True
+    if result.returncode != 1:
+        logging.error("Не удалось проверить подготовленные изменения target")
+        return False
+    return run_command(f'git commit -m "{commit_message}"', cwd=repo_path)
 
 def get_new_build_version() -> str:
     """Возвращает версию для нового билда."""

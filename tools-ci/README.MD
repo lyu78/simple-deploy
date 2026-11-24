@@ -384,6 +384,25 @@ registry release row, release manifest или настроенного bootstrap
 .venv/Scripts/simple-deploy.exe build
 ```
 
+Если удалённые target-репозитории недоступны, используйте:
+
+```bash
+.venv/Scripts/simple-deploy.exe build --skip-target-remote-sync
+```
+
+Для backend и frontend пропускаются только `git pull` и `git push` target.
+Локальные target должны существовать: сборка переключает их на локальную `dev`,
+создаёт ветку, копирует source и фиксирует изменения локальным commit (если они
+есть). Локальная `dev` может отставать от удалённой; ветка не публикуется и
+потребует отдельной синхронизации позже. Source по-прежнему обновляется через
+`git pull`, а `pip` и `npm` могут обращаться к сети. Флаг совместим с
+`--reuse-frontend`; `pipeline` его не поддерживает.
+В веб-формах `Build` и `Dry-run` этот режим включён по умолчанию. Если снять
+галочку «Не синхронизировать target с удалённым репозиторием», `Build` выполнит
+pull и push, а `Dry-run` проверит сетевую доступность target.
+В `Dry-run` она пропускает сетевые проверки target, сохраняя проверку локальных
+репозиториев. В CLI используйте `simple-deploy dry-run --skip-target-remote-sync`.
+
 Если frontend не менялся, можно собрать backend и schema SQL заново, взяв
 готовые frontend-архивы DEV/TEST/PROD из указанного успешного релиза:
 

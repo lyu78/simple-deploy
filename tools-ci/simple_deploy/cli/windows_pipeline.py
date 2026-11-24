@@ -133,6 +133,11 @@ def parse_args() -> argparse.Namespace:
 
     dry_run_parser = subparsers.add_parser("dry-run")
     dry_run_parser.add_argument(
+        "--skip-target-remote-sync",
+        action="store_true",
+        help="Не проверять сетевую доступность удалённых target-репозиториев.",
+    )
+    dry_run_parser.add_argument(
         "--include-data-sql",
         action="store_true",
         help=(
@@ -150,6 +155,11 @@ def parse_args() -> argparse.Namespace:
     dry_run_parser.add_argument("--app-only", action="store_true")
 
     build_parser = subparsers.add_parser("build")
+    build_parser.add_argument(
+        "--skip-target-remote-sync",
+        action="store_true",
+        help="Не выполнять pull и push удалённых target-репозиториев.",
+    )
     build_parser.add_argument(
         "--reuse-frontend",
         default="",

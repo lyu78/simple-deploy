@@ -89,6 +89,19 @@ class BuildFrontendTests(unittest.TestCase):
             repo2_path="target-repo", build_version="1.2.3"
         )
 
+    def test_build_without_target_remote_sync(self):
+        patchers = self._success_patches()
+        mocks = [patcher.start() for patcher in patchers]
+        self.addCleanup(lambda: [patcher.stop() for patcher in reversed(patchers)])
+        with patch.dict(os.environ, {"SIMPLE_DEPLOY_SKIP_TARGET_REMOTE_SYNC": "1"}):
+            with patch("src.build_frontend.git_add_commit_local", return_value=True) as local_commit:
+                build_frontend("1.2.3", "release/1.2.3")
+        mocks[4].assert_called_once_with("source-repo")
+        mocks[7].assert_called_once_with("source-repo", "target-repo")
+        mocks[9].assert_not_called()
+        local_commit.assert_called_once()
+        mocks[11].assert_called_once()
+
     def test_build_frontend_exits_when_source_repo_invalid(self):
         with patch("src.build_frontend.get_required_env", side_effect=self._env):
             with patch("src.build_frontend.check_repo", return_value=False):
