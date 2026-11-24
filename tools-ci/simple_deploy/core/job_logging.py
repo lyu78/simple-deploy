@@ -20,9 +20,18 @@ class Tee:
         self.streams = streams
 
     def write(self, text: str) -> int:
+        original_length = len(text)
+        text = text.replace("●", "")
         for stream in self.streams:
-            stream.write(text)
-        return len(text)
+            try:
+                stream.write(text)
+            except UnicodeEncodeError as exc:
+                # Консоль Windows может не поддерживать символы из UTF-8 лога.
+                safe_text = text.encode(exc.encoding, errors="backslashreplace").decode(
+                    exc.encoding
+                )
+                stream.write(safe_text)
+        return original_length
 
     def flush(self) -> None:
         for stream in self.streams:
