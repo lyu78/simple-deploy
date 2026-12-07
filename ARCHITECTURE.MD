@@ -993,7 +993,7 @@ application services:
     Денормализация допустима только в read models, DTO и HTTP responses.
 23. На этапе build формируются три контурных архива actions и ролей: по одному
     для DEV, TEST и PROD, с двумя JSON в каждом. На этапе deploy файлы выбранного
-    контура размещаются непосредственно в родительском каталоге кода.
+    контура размещаются в существующем `fixtures/app_users/short/` корня backend.
     Подробный контракт зафиксирован в
     [плане решения 0002](agents/decisions/0002-actions-roles/work-plan.md);
     реализация включена в builder и Windows deploy runner.

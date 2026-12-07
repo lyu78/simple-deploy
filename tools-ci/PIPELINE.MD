@@ -199,7 +199,7 @@ SQL-архив по `--contour` и выполняет порядок:
 10. DB maintenance SQL/scripts фаз `before_unpack`, `before_migrate` и
    `after_migrate`, включая информационные SQL-отчеты в порядке `sql_scripts`.
 11. Распаковка backend с `--strip-components=1`, затем установка двух JSON
-    actions/roles непосредственно в родительский каталог кода. SHA256
+    actions/roles в существующий `fixtures/app_users/short/` корня backend. SHA256
     доставленного архива проверяется через `sha256sum` до установки.
 12. Service steps фазы `after_unpack`.
 13. Django management-команды из `tools-ci/windows_pipeline.local.json` или дефолт:
@@ -213,10 +213,13 @@ SQL-архив по `--contour` и выполняет порядок:
 19. Outlook email об успешном deploy, если включен.
 
 Каталог кода определяется по `APP_MANAGE_PY_PATH`, разрешённому относительно
-`APP_WORKDIR`. Его родитель — назначение JSON; дерево source fixtures на сервере
-не создаётся. `ACTIONS_JSON_RELATIVE_PATH` приложения должен указывать на
-`../action.json`, `ROLES_JSON_RELATIVE_PATH` — на `../role_local.json`,
-`../role_test_codm.json` или `../role_prod_codm.json` своего контура.
+`APP_WORKDIR`. В его родительском каталоге находится корень backend; назначение
+JSON — существующий `fixtures/app_users/short/` в этом корне. Deploy не создаёт
+каталог назначения. `ACTIONS_JSON_RELATIVE_PATH` приложения должен указывать на
+`../fixtures/app_users/short/action.json`, `ROLES_JSON_RELATIVE_PATH` — на
+`../fixtures/app_users/short/role_local.json`,
+`../fixtures/app_users/short/role_test_codm.json` или
+`../fixtures/app_users/short/role_prod_codm.json` своего контура.
 Установка сохраняет соседние файлы и выполняется также в app-only режиме.
 
 Для старых релизов без секции `artifacts.actions_roles` и без этих архивов

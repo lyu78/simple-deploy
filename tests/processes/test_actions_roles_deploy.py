@@ -76,7 +76,7 @@ def test_resolver_selects_only_the_requested_pair(release_case, contour):
     assert (
         artifact.local_path.name == f"actions_roles_{contour}_r_1.2.3.tar.gz"
     )
-    assert artifact.extract_path == "/opt/example"
+    assert artifact.extract_path == "/opt/example/fixtures/app_users/short"
 
 
 @pytest.mark.parametrize(
@@ -169,16 +169,32 @@ def test_legacy_release_without_metadata_keeps_existing_flow(tmp_path):
 @pytest.mark.parametrize(
     "workdir,manage,target",
     [
-        ("/opt/example", "code/manage.py", "/opt/example"),
-        ("/opt/example/code", "manage.py", "/opt/example"),
-        ("/different/workdir", "/opt/example/code/manage.py", "/opt/example"),
-        ("/opt/example/code", "../code/manage.py", "/opt/example"),
+        (
+            "/opt/example",
+            "code/manage.py",
+            "/opt/example/fixtures/app_users/short",
+        ),
+        (
+            "/opt/example/code",
+            "manage.py",
+            "/opt/example/fixtures/app_users/short",
+        ),
+        (
+            "/different/workdir",
+            "/opt/example/code/manage.py",
+            "/opt/example/fixtures/app_users/short",
+        ),
+        (
+            "/opt/example/code",
+            "../code/manage.py",
+            "/opt/example/fixtures/app_users/short",
+        ),
     ],
 )
-def test_target_is_the_parent_of_configured_code_directory(
+def test_target_is_the_fixtures_directory_in_backend_root(
     workdir, manage, target
 ):
-    """Серверный путь определяется по manage.py независимо от source и extract path."""
+    """JSON направляются в fixtures корня backend по абсолютному или относительному manage.py."""
     assert (
         actions_roles_release_path(
             {"APP_WORKDIR": workdir, "APP_MANAGE_PY_PATH": manage}
@@ -222,9 +238,11 @@ def test_real_shell_installs_only_two_files_or_rejects_changed_upload(
         )
     release, _, env = release_case
     artifact = resolve_actions_roles_artifact(env, "1.2.3", release, "test")
-    target = tmp_path / "target with spaces"
-    code = target / "code"
+    backend = tmp_path / "target with spaces"
+    target = backend / SOURCE_FIXTURES_DIR
+    code = backend / "code"
     code.mkdir(parents=True)
+    target.mkdir(parents=True)
     (code / "manage.py").write_text("code", encoding="utf-8")
     (target / "unrelated.txt").write_text("keep", encoding="utf-8")
     (target / "role_prod_codm.json").write_text(
@@ -260,6 +278,7 @@ def test_real_shell_installs_only_two_files_or_rejects_changed_upload(
     )
     assert (result.returncode != 0) == corrupt, result.stdout + result.stderr
     assert (code / "manage.py").read_text() == "code"
+    assert not (backend / "action.json").exists()
     assert (target / "unrelated.txt").read_text() == "keep"
     assert (target / "role_prod_codm.json").read_text() == "keep other contour"
     assert not (target / "fixtures").exists()

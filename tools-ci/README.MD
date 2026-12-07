@@ -447,13 +447,16 @@ backend/frontend, Django management, healthcheck и фиксацию baseline.
 или `role_prod_codm.json`. Источник — `fixtures/app_users/short/` backend source;
 этого дерева в архиве нет.
 
-На этапе deploy два JSON размещаются непосредственно над каталогом кода
-до Django management-команд, включая app-only. Каталог кода определяется
-по `APP_MANAGE_PY_PATH` относительно `APP_WORKDIR`. Например, для
+На этапе deploy два JSON размещаются в существующем `fixtures/app_users/short/`
+корня backend до Django management-команд, включая app-only. Каталог кода
+определяется по `APP_MANAGE_PY_PATH` относительно `APP_WORKDIR`; его родитель —
+корень backend. Например, для
 `APP_WORKDIR=/opt/example` и `APP_MANAGE_PY_PATH=code/manage.py` JSON
-попадают прямо в `/opt/example`. Настройки backend приложения должны
-указывать на `../action.json` и файл ролей своего контура через
-`ACTIONS_JSON_RELATIVE_PATH` и `ROLES_JSON_RELATIVE_PATH`.
+попадают в `/opt/example/fixtures/app_users/short/`. Каталог должен существовать
+и быть доступен для записи; deploy его не создаёт. Настройки backend приложения
+`ACTIONS_JSON_RELATIVE_PATH` и `ROLES_JSON_RELATIVE_PATH` должны указывать на
+`../fixtures/app_users/short/action.json` и файл ролей своего контура
+в том же каталоге. Эти настройки автоматически не редактируются.
 
 Manifest хранит контур, состав и SHA256 в `artifacts.actions_roles`.
 Deploy проверяет архив локально до удалённых операций и через `sha256sum`

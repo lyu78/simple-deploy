@@ -15,7 +15,6 @@ from simple_deploy.processes.dry_run_checks import (  # noqa: E402
     Reporter,
     check_app_deploy_directories,
     check_app_manage_py,
-    check_backend_data_insert_idempotency,
     check_db_psql_login,
     check_http,
     check_maintenance_stub_archive,
@@ -424,7 +423,7 @@ class DryRunCheckRemoteTests(unittest.TestCase):
 
         self.assertEqual(reporter.issues, [])
         self.assertEqual(ssh_mock.call_count, 8)
-        self.assertTrue(any("path='/opt'" in call.args[3] for call in ssh_mock.call_args_list))
+        self.assertTrue(any("path='/opt/fixtures/app_users/short'" in call.args[3] for call in ssh_mock.call_args_list))
 
     def test_check_http_accepts_403_and_fails_500(self):
         reporter = Reporter()

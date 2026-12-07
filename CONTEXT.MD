@@ -99,10 +99,11 @@ python -m py_compile "$(dirname "$APP_MANAGE_PY_PATH")/gunicorn.conf.py"
 
 Этап build создаёт три отдельных контурных архива actions и ролей, по два JSON
 в каждом, из backend source fixtures. На этапе deploy файлы
-выбранного контура размещаются непосредственно в родительском каталоге кода
-до Django management-команд. Каталог исходных fixtures не является серверным
-путём назначения. Путь вычисляется по `APP_MANAGE_PY_PATH` и `APP_WORKDIR`;
-установка выполняется в full и app-only flow. Manifest хранит состав и SHA256
+выбранного контура размещаются в существующем `fixtures/app_users/short/`
+корня backend до Django management-команд. Корень backend — родитель каталога
+кода с `manage.py`; путь вычисляется по `APP_MANAGE_PY_PATH` и `APP_WORKDIR`.
+Каталог назначения не создаётся. Установка выполняется в full и app-only flow.
+Manifest хранит состав и SHA256
 в `artifacts.actions_roles`. Старые релизы без секции и архивов сохраняют
 прежний flow с `SKIP`; объявленный пакет обязателен.
 Контракт и соответствие файлов контурам зафиксированы в

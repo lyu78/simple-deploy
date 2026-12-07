@@ -89,10 +89,11 @@ def read_source_fixtures(source_repo: Path) -> dict[str, bytes]:
 
 
 def actions_roles_release_path(env: dict[str, str]) -> str:
-    """Находит каталог над кодом по manage.py, а не по пути source fixtures.
+    """Находит fixtures/app_users/short в корне backend по manage.py.
 
     Относительный APP_MANAGE_PY_PATH разрешается относительно APP_WORKDIR.
-    Возвращается абсолютный Linux-путь; корень файловой системы запрещён.
+    Корень backend — родитель каталога кода; корень файловой системы запрещён.
+    Возвращается абсолютный Linux-путь. Каталог должен существовать на сервере.
     """
     manage_py = PurePosixPath(require_value(env, "APP_MANAGE_PY_PATH"))
     if not manage_py.is_absolute():
@@ -103,7 +104,7 @@ def actions_roles_release_path(env: dict[str, str]) -> str:
     target = str(code_dir.parent)
     if not code_dir.is_absolute() or target in {"", ".", "/", "//"}:
         raise RuntimeError(f"Небезопасный каталог actions/roles: {target}")
-    return target
+    return str(code_dir.parent / SOURCE_FIXTURES_DIR.as_posix())
 
 
 def resolve_actions_roles_artifact(
