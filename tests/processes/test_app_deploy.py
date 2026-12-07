@@ -46,8 +46,8 @@ class AppDeployTests(unittest.TestCase):
                 {"management_commands": []},
             ),
             [
-                "python '/opt/app/manage.py' migrate --fake",
                 "python '/opt/app/manage.py' sync_action_role",
+                "python '/opt/app/manage.py' migrate --fake",
                 "python -m py_compile '/opt/app/gunicorn.conf.py'",
             ],
         )

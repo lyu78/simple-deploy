@@ -24,8 +24,8 @@ class WindowsPipelineAdapterTests(WindowsPipelineTestCase):
         self.assertEqual(
             commands,
             [
-                "python 'manage.py' migrate --fake",
                 "python 'manage.py' sync_action_role",
+                "python 'manage.py' migrate --fake",
                 "python -m py_compile 'gunicorn.conf.py'",
             ],
         )

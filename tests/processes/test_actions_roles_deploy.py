@@ -304,8 +304,8 @@ def test_deploy_uploads_and_installs_pair_before_management(
             "resolve_artifacts": artifacts,
             "resolve_db_schema_artifact": None,
             "management_commands": [
-                "python code/manage.py migrate --fake",
                 "python code/manage.py sync_action_role",
+                "python code/manage.py migrate --fake",
             ],
         }.items():
             stack.enter_context(patch(prefix + name, return_value=value))

@@ -50,8 +50,10 @@ Decision: [0002 — Контурные архивы actions и ролей](<../0
 не является серверным путём назначения. На сервере два файла находятся
 рядом с каталогом кода, без дерева `fixtures/app_users/short/`.
 
-Доставка выполняется до Django management-команд, включая `migrate --fake`
-и `sync_action_role`, поскольку actions читаются при загрузке settings.
+Доставка выполняется до Django management-команд, поскольку actions читаются
+при загрузке settings. Стандартный порядок команд: сначала `sync_action_role`,
+затем `migrate --fake`, затем компиляция `gunicorn.conf.py`. Явный runtime-список
+`management_commands` сохраняет приоритет.
 Настройки `ACTIONS_JSON_RELATIVE_PATH` и `ROLES_JSON_RELATIVE_PATH` должны
 указывать на размещённые файлы выбранного контура.
 
@@ -133,3 +135,53 @@ Deploy-порядок, запись результата и ошибки про�
 не менялись. Пользователь принял результат и поручил создать коммит
 `feat: package and deploy contour actions and roles` вместе с согласованными
 правилами работы и документацией. Push не выполнялся.
+
+## Уточнение вывода проверки SHA256
+
+После публикации исходной реализации (`5095a72`) пользователь показал
+успешный лог sha256sum с локализованным ответом «ЦЕЛ» и попросил понятный `OK`.
+Для одной команды sha256sum установлена `LC_ALL=C`: успешный ответ теперь
+`OK` при любой локали сервера. Сама проверка, код выхода и порядок установки
+не меняются. Это правка формата лога; отдельный тест воспроизведения ошибки
+и коммит тестов для неё не создаются.
+
+Новый прогон `.venv/Scripts/python.exe -m pytest
+tests/processes/test_app_deploy.py tests/processes/test_actions_roles_deploy.py
+-q` — 41 passed in 1.50s, код 0. Локальный лог:
+`logs/pytest-checksum-log.log`. Отдельный Bash-smoke с `LC_ALL=ru_RU.UTF-8`
+подтвердил ответ `OK` у команды с локалью C, код 0;
+`logs/checksum-log-smoke.log`. Ruff check изменённого модуля и
+`git diff --check` прошли. Это новый focused-прогон после правки лога;
+477 passed выше относятся к полной исходной реализации.
+Новый коммит и push не выполнялись, сервер не менялся.
+
+## Уточнение порядка management-команд
+
+Пользователь поручил запускать `sync_action_role` самой первой management-командой,
+до `migrate --fake`. Изменение относится к стандартному списку, общему для full
+и app-only deploy; установка JSON остаётся перед Django-командами. Явные runtime
+команды сохраняют прежний контракт. Локальный runtime-список пустой.
+
+Выполнено: переставлены первые две команды, обновлены существующие проверки
+порядка и примеры в CONTEXT.MD и tools-ci/PIPELINE.MD. Это изменение порядка
+по новому требованию, а не воспроизведение ошибки.
+
+Новый прогон `.venv/Scripts/python.exe -m pytest
+tests/processes/test_app_deploy.py tests/processes/test_windows_pipeline_adapters.py
+tests/processes/test_actions_roles_deploy.py
+tests/processes/test_windows_pipeline_deploy_flow.py -q` — 65 passed in 1.79s,
+код 0. Окружение: существующая Windows `.venv`; в deploy-тестах SSH/DB
+подставлены, серверные команды не выполняются. Локальный игнорируемый лог:
+`logs/pytest-management-order.log`. Ruff check четырёх изменённых Python-файлов
+и `git diff --check` прошли, код 0. Полный набор повторно не запускался:
+изменён только общий стандартный порядок, проверенный focused-прогоном.
+Новый коммит и push не выполнялись; сервер и runtime-конфигурация не менялись.
+
+## Поручение на коммит и push
+
+После просмотра пользователь принял обе правки и поручил создать коммит
+`fix: sync actions and roles before fake migrations` и выполнить push текущей
+ветки `refactor/create-deploy-toolkit` в origin. В состав входят новый порядок,
+ответ `OK`, существующие тесты и документация. Проверено отсутствие посторонних
+изменений и ошибок diff-check. Повторный pytest не требуется: исполняемый код
+совпадает с проверенным в прогоне 65 passed; после него менялась документация.

@@ -203,7 +203,7 @@ SQL-архив по `--contour` и выполняет порядок:
     доставленного архива проверяется через `sha256sum` до установки.
 12. Service steps фазы `after_unpack`.
 13. Django management-команды из `tools-ci/windows_pipeline.local.json` или дефолт:
-    `migrate --fake`, затем `sync_action_role`.
+    сначала `sync_action_role`, затем `migrate --fake` и компиляция `gunicorn.conf.py`.
 14. Service steps фазы `after_migrate`.
 15. Распаковка финального frontend поверх заглушки.
 16. Service steps фазы `after_frontend_unpack`, например

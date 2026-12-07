@@ -13,15 +13,15 @@ from simple_deploy.release.actions_roles import ActionsRolesArtifact
 
 
 def management_commands(env: dict[str, str], runtime: dict) -> list[str]:
-    """Возвращает runtime-команды или подготовку Django и кэша Gunicorn."""
+    """Возвращает runtime-команды или sync, fake-миграцию и кэш Gunicorn."""
     configured = runtime.get("management_commands", [])
     if configured:
         return configured
     manage_py = require_value(env, "APP_MANAGE_PY_PATH")
     gunicorn_conf = PurePosixPath(manage_py).with_name("gunicorn.conf.py")
     return [
-        f"python {sh_quote(manage_py)} migrate --fake",
         f"python {sh_quote(manage_py)} sync_action_role",
+        f"python {sh_quote(manage_py)} migrate --fake",
         f"python -m py_compile {sh_quote(gunicorn_conf)}",
     ]
 
@@ -141,6 +141,7 @@ def actions_roles_install_command(artifact: ActionsRolesArtifact) -> str:
 
     Каталог назначения сохраняется. Проверка SHA256 на сервере предшествует
     распаковке; файлы уже проверены локальным resolver-ом. Baseline не меняется.
+    Локаль sha256sum фиксируется в C для стабильного ответа OK в логе.
     """
     target = sh_quote(artifact.extract_path)
     archive = sh_quote(artifact.remote_archive)
@@ -153,7 +154,7 @@ def actions_roles_install_command(artifact: ActionsRolesArtifact) -> str:
     return (
         "set -e; "
         f"test -d {target}; test -w {target}; test -x {target}; "
-        f"printf '%s  %s\\n' {sh_quote(artifact.sha256)} {archive} | sha256sum -c -; "
+        f"printf '%s  %s\\n' {sh_quote(artifact.sha256)} {archive} | LC_ALL=C sha256sum -c -; "
         f"tar -xzf {archive} --no-same-owner --no-same-permissions "
         f"-C {target} -- {filenames}; "
         f"{checks}"

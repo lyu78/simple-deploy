@@ -81,8 +81,8 @@ Django management-команды и подготовка кэша Gunicorn вы�
 ```bash
 cd "$APP_WORKDIR"
 . "$APP_VENV_ACTIVATE_PATH"
-python "$APP_MANAGE_PY_PATH" migrate --fake
 python "$APP_MANAGE_PY_PATH" sync_action_role
+python "$APP_MANAGE_PY_PATH" migrate --fake
 python -m py_compile "$(dirname "$APP_MANAGE_PY_PATH")/gunicorn.conf.py"
 ```
 
@@ -326,7 +326,7 @@ Console script `simple-deploy` через `simple_deploy.cli.windows_pipeline`:
 - запускает `tools-ci/builder/create_release.py` для сборки релиза;
 - выбирает собранный релиз;
 - доставляет schema SQL на DB VM и backend/frontend архивы на app VM;
-- выполняет DB-работы, `migrate --fake`, `sync_action_role`, сервисные команды,
+- выполняет DB-работы, `sync_action_role`, `migrate --fake`, сервисные команды,
   healthcheck и фиксацию baseline.
 - поддерживает `deploy --app-only` / `pipeline --app-only` для recovery после
   уже успешного DB schema SQL: режим не подключается к DB VM, не требует DB
