@@ -19,6 +19,7 @@ from simple_deploy.processes.app_deploy import (
     backup_app_artifacts,
     deploy_summary_lines,
     management_commands,
+    install_actions_roles_artifact,
     run_service_steps,
     unpack_app_artifact,
     upload_app_artifacts,
@@ -42,6 +43,7 @@ from simple_deploy.processes.mark import (
 from simple_deploy.processes.notifications import send_outlook_success_email
 from simple_deploy.registry.state import validate_contour
 from simple_deploy.release.manifest import release_frontend_version
+from simple_deploy.release.actions_roles import resolve_actions_roles_artifact
 from simple_deploy.release.artifacts import (
     require_artifact,
     resolve_artifacts,
@@ -89,6 +91,9 @@ def deploy(request: DeployRequest) -> ProcessResult:
             frontend_version = release_frontend_version(release_dir, build_version)
             job_log(f"DEPLOY ожидаемая версия frontend: {frontend_version}")
         artifacts = resolve_artifacts(env, build_version, release_dir)
+        actions_roles_artifact = resolve_actions_roles_artifact(
+            env, build_version, release_dir, contour
+        )
         app_user = require_value(env, "APP_VM_USER")
         app_host = require_value(env, "APP_VM_HOST")
         remote_tmp_root = require_value(env, "REMOTE_TMP_ROOT").rstrip("/")
@@ -165,6 +170,8 @@ def deploy(request: DeployRequest) -> ProcessResult:
                 if artifact is not None
             ]
 
+        if actions_roles_artifact is not None:
+            app_upload_artifacts = [*app_upload_artifacts, actions_roles_artifact]
         upload_app_artifacts(env, app_upload_artifacts, remote_dir)
         backup_app_artifacts(env, runtime, build_version, artifacts)
 
@@ -200,6 +207,9 @@ def deploy(request: DeployRequest) -> ProcessResult:
 
             unpack_app_artifact(env, backend_artifact)
 
+        if actions_roles_artifact is not None:
+            install_actions_roles_artifact(env, actions_roles_artifact)
+
         run_service_steps(env, runtime, "after_unpack")
 
         for command in management_commands(env, runtime):
@@ -232,14 +242,18 @@ def deploy(request: DeployRequest) -> ProcessResult:
         mark_contour_applied(contour, build_version, release_dir)
         success_recorded = True
 
+        summary_artifacts = (
+            [*artifacts, actions_roles_artifact]
+            if actions_roles_artifact is not None else artifacts
+        )
         job_log("DEPLOY SUMMARY")
         for line in deploy_summary_lines(
-            build_version, release_dir, artifacts
+            build_version, release_dir, summary_artifacts
         ):
             job_log(line)
 
         send_outlook_success_email(
-            env, runtime, build_version, release_dir, artifacts
+            env, runtime, build_version, release_dir, summary_artifacts
         )
     except Exception as exc:
         job_log(f"FAIL deploy: {exc}")

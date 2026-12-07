@@ -95,6 +95,20 @@ python -m py_compile "$(dirname "$APP_MANAGE_PY_PATH")/gunicorn.conf.py"
 содержит явные `management_commands`, они имеют приоритет. Dry-run проверяет, что
 `APP_MANAGE_PY_PATH` существует и читается относительно `APP_WORKDIR`.
 
+## Контурные архивы actions и ролей
+
+Этап build создаёт три отдельных контурных архива actions и ролей, по два JSON
+в каждом, из backend source fixtures. На этапе deploy файлы
+выбранного контура размещаются непосредственно в родительском каталоге кода
+до Django management-команд. Каталог исходных fixtures не является серверным
+путём назначения. Путь вычисляется по `APP_MANAGE_PY_PATH` и `APP_WORKDIR`;
+установка выполняется в full и app-only flow. Manifest хранит состав и SHA256
+в `artifacts.actions_roles`. Старые релизы без секции и архивов сохраняют
+прежний flow с `SKIP`; объявленный пакет обязателен.
+Контракт и соответствие файлов контурам зафиксированы в
+[плане решения 0002](agents/decisions/0002-actions-roles/work-plan.md), работа ведётся
+через [PRODUCT_BACKLOG.MD](PRODUCT_BACKLOG.MD#контурные-архивы-actions-и-ролей).
+
 ## Service steps и права
 
 Команды запуска/проверки сервисов задаются в `tools-ci/windows_pipeline.local.json` в

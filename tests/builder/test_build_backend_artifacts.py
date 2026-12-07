@@ -974,9 +974,12 @@ class BuildBackendArtifactTests(unittest.TestCase):
             "BACKEND_TARGET_REPO_PATH": BACKEND_TARGET_REPO_WINDOWS,
             "BACKEND_REPO_ROOT_BASH": BACKEND_TARGET_REPO_BASH,
             "BACKEND_APP_ROOT_DIR": BACKEND_APP_ROOT,
+            "RELEASE_ROOT_WINDOWS": "C:/example/releases",
             "GIT_BASH_PATH": "bash",
         }
-        with patch.dict("os.environ", env):
+        with patch.dict("os.environ", env), patch(
+            "src.build_backend.create_actions_roles_archives", return_value={}
+        ):
             with patch("src.build_backend.check_repo", return_value=True):
                 with patch("src.build_backend.git_checkout_dev", return_value=True):
                     with patch("src.build_backend.git_pull", return_value=True):
@@ -996,6 +999,7 @@ class BuildBackendArtifactTests(unittest.TestCase):
             "BACKEND_SOURCE_REPO_PATH": BACKEND_SOURCE_REPO_WINDOWS,
             "BACKEND_TARGET_REPO_PATH": BACKEND_TARGET_REPO_WINDOWS,
             "GIT_BASH_PATH": "bash",
+            "RELEASE_ROOT_WINDOWS": "C:/example/releases",
             "SIMPLE_DEPLOY_SKIP_TARGET_REMOTE_SYNC": "1",
         }
         with patch.dict("os.environ", env), \
@@ -1007,6 +1011,7 @@ class BuildBackendArtifactTests(unittest.TestCase):
              patch("src.build_backend.git_add_commit_local", return_value=True) as local_commit, \
              patch("src.build_backend.git_add_commit_push") as push, \
              patch("src.build_backend._create_db_migrations_archives", return_value={}) as sql, \
+             patch("src.build_backend.create_actions_roles_archives", return_value={}), \
              patch("src.build_backend.subprocess.run"):
             build_backend(TEST_BUILD_VERSION, TEST_RELEASE_BRANCH)
         pull.assert_called_once_with(BACKEND_SOURCE_REPO_WINDOWS)

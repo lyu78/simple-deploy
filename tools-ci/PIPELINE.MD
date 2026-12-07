@@ -161,6 +161,7 @@ Web/API и local worker на Windows:
 - backend runtime archive;
 - frontend runtime archives для DEV, TEST и PROD;
 - schema SQL-архивы `db_schema_dev_*`, `db_schema_test_*`, `db_schema_prod_*`;
+- архивы `actions_roles_<contour>_r_<version>.tar.gz` для DEV/TEST/PROD;
 - `release_manifest.json` с commit SHA и `db_schema_metadata`.
 
 Schema SQL генерируется offline по Git-диапазону `baseline..HEAD` backend source
@@ -172,12 +173,16 @@ repo. Если baseline хотя бы одного контура не зада�
 `deploy` выбирает релиз по `--latest` или `--build-version`, выбирает schema
 SQL-архив по `--contour` и выполняет порядок:
 
+До удалённых операций проверяется объявленный в manifest actions/roles архив
+выбранного контура: scope, версия, имена двух файлов, SHA256 и JSON.
+
 1. DB data update preflight cleanup на DB VM: остановка хвостов
    `run_all_update_parallel_*.sh`, `run_all_set_default_parallel_*.sh` и их
    `psql` процессов после прерванного deploy, затем завершение PostgreSQL
    backend-ов с `application_name=simple-deploy-data-update`.
 2. Создание remote staging-директории на app VM.
-3. Загрузка backend/frontend/maintenance-stub архивов через `scp`.
+3. Загрузка backend/frontend/maintenance-stub и выбранного actions/roles
+   архива через `scp`.
 4. Backup текущих директорий, если `backup_enabled: true`.
 5. Service steps фазы `before_unpack`: обычно остановка backend/worker-сервисов,
    но не nginx, чтобы он отдавал maintenance-заглушку.
@@ -193,7 +198,9 @@ SQL-архив по `--contour` и выполняет порядок:
    `--include-data-migration-sql --include-set-default-sql`.
 10. DB maintenance SQL/scripts фаз `before_unpack`, `before_migrate` и
    `after_migrate`, включая информационные SQL-отчеты в порядке `sql_scripts`.
-11. Распаковка backend с `--strip-components=1`.
+11. Распаковка backend с `--strip-components=1`, затем установка двух JSON
+    actions/roles непосредственно в родительский каталог кода. SHA256
+    доставленного архива проверяется через `sha256sum` до установки.
 12. Service steps фазы `after_unpack`.
 13. Django management-команды из `tools-ci/windows_pipeline.local.json` или дефолт:
     `migrate --fake`, затем `sync_action_role`.
@@ -204,6 +211,18 @@ SQL-архив по `--contour` и выполняет порядок:
 17. HTTP healthcheck и проверка `build_version` в портале.
 18. Фиксация успешного применения контура в локальной SQLite-базе.
 19. Outlook email об успешном deploy, если включен.
+
+Каталог кода определяется по `APP_MANAGE_PY_PATH`, разрешённому относительно
+`APP_WORKDIR`. Его родитель — назначение JSON; дерево source fixtures на сервере
+не создаётся. `ACTIONS_JSON_RELATIVE_PATH` приложения должен указывать на
+`../action.json`, `ROLES_JSON_RELATIVE_PATH` — на `../role_local.json`,
+`../role_test_codm.json` или `../role_prod_codm.json` своего контура.
+Установка сохраняет соседние файлы и выполняется также в app-only режиме.
+
+Для старых релизов без секции `artifacts.actions_roles` и без этих архивов
+доставка JSON пропускается с сообщением `SKIP`. Объявленная секция делает
+архив выбранного контура обязательным: отсутствующий или повреждённый пакет
+не заменяется пакетом другого контура.
 
 Если любой обязательный шаг завершается ошибкой, команда падает. Успешный
 baseline двигается только после завершенного deploy или явной команды

@@ -441,6 +441,26 @@ backend совместимы. Последующий `deploy` выполняет
 artifacts и `psql`, но заново выполняет app service steps, upload/unpack
 backend/frontend, Django management, healthcheck и фиксацию baseline.
 
+Новые build также создают по одному архиву actions/roles для DEV, TEST и PROD.
+Каждый `actions_roles_<contour>_r_<version>.tar.gz` содержит ровно `action.json`
+и файл ролей выбранного контура: `role_local.json`, `role_test_codm.json`
+или `role_prod_codm.json`. Источник — `fixtures/app_users/short/` backend source;
+этого дерева в архиве нет.
+
+На этапе deploy два JSON размещаются непосредственно над каталогом кода
+до Django management-команд, включая app-only. Каталог кода определяется
+по `APP_MANAGE_PY_PATH` относительно `APP_WORKDIR`. Например, для
+`APP_WORKDIR=/opt/example` и `APP_MANAGE_PY_PATH=code/manage.py` JSON
+попадают прямо в `/opt/example`. Настройки backend приложения должны
+указывать на `../action.json` и файл ролей своего контура через
+`ACTIONS_JSON_RELATIVE_PATH` и `ROLES_JSON_RELATIVE_PATH`.
+
+Manifest хранит контур, состав и SHA256 в `artifacts.actions_roles`.
+Deploy проверяет архив локально до удалённых операций и через `sha256sum`
+после доставки. Dry-run проверяет наличие этой утилиты и права каталога
+назначения. Для старых релизов без секции и архивов сохраняется прежний flow
+с явным `SKIP`; объявленный в manifest пакет обязателен.
+
 Полный локальный цикл:
 
 ```bash

@@ -9,6 +9,7 @@ from simple_deploy.core.env import require_value
 from simple_deploy.core.job_logging import job_log
 from simple_deploy.core.ssh import scp_file, sh_quote, ssh_command
 from simple_deploy.release.artifacts import Artifact
+from simple_deploy.release.actions_roles import ActionsRolesArtifact
 
 
 def management_commands(env: dict[str, str], runtime: dict) -> list[str]:
@@ -135,6 +136,48 @@ def unpack_app_artifact(env: dict[str, str], artifact: Artifact) -> None:
     )
 
 
+def actions_roles_install_command(artifact: ActionsRolesArtifact) -> str:
+    """Устанавливает ровно два проверенных JSON непосредственно над кодом.
+
+    Каталог назначения сохраняется. Проверка SHA256 на сервере предшествует
+    распаковке; файлы уже проверены локальным resolver-ом. Baseline не меняется.
+    """
+    target = sh_quote(artifact.extract_path)
+    archive = sh_quote(artifact.remote_archive)
+    filenames = " ".join(sh_quote(name) for name in artifact.filenames)
+    checks = " ".join(
+        f"test -f {sh_quote(str(PurePosixPath(artifact.extract_path) / name))}; "
+        f"test -r {sh_quote(str(PurePosixPath(artifact.extract_path) / name))};"
+        for name in artifact.filenames
+    )
+    return (
+        "set -e; "
+        f"test -d {target}; test -w {target}; test -x {target}; "
+        f"printf '%s  %s\\n' {sh_quote(artifact.sha256)} {archive} | sha256sum -c -; "
+        f"tar -xzf {archive} --no-same-owner --no-same-permissions "
+        f"-C {target} -- {filenames}; "
+        f"{checks}"
+    )
+
+
+def install_actions_roles_artifact(
+    env: dict[str, str], artifact: ActionsRolesArtifact
+) -> None:
+    """Размещает JSON выбранного релиза до Django management-команд."""
+    job_log(f"RUN install actions/roles: {artifact.extract_path}")
+    run_or_raise(
+        "install actions/roles",
+        ssh_command(
+            env,
+            require_value(env, "APP_VM_USER"),
+            require_value(env, "APP_VM_HOST"),
+            actions_roles_install_command(artifact),
+            "APP",
+            timeout=120,
+        ),
+    )
+
+
 def run_service_steps(env: dict[str, str], runtime: dict, phase: str) -> None:
     """Выполняет service steps заданной фазы на APP VM."""
     steps = []
@@ -181,6 +224,8 @@ __all__ = [
     "upload_app_artifacts",
     "backup_app_artifacts",
     "unpack_app_artifact",
+    "actions_roles_install_command",
+    "install_actions_roles_artifact",
     "run_service_steps",
     "deploy_summary_lines",
 ]

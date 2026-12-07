@@ -12,6 +12,7 @@ class ArtifactKindEnum(DomainStringEnum):
     FRONTEND = "frontend"
     DB_SCHEMA = "db_schema"
     DB_DATA = "db_data"
+    ACTIONS_ROLES = "actions_roles"
     MAINTENANCE_STUB = "maintenance_stub"
     MANIFEST = "manifest"
 

@@ -40,6 +40,7 @@ from src.utils import (
     git_output,
     to_git_bash_path,
 )
+from src.build_actions_roles import create_actions_roles_archives
 
 logging.basicConfig(level=logging.INFO)
 
@@ -596,6 +597,11 @@ def build_backend(
         logging.error("Git add/commit/push failed in backend target repo")
         sys.exit(1)
 
+    actions_roles = create_actions_roles_archives(
+        Path(repo1_path),
+        Path(get_required_env("RELEASE_ROOT_WINDOWS")) / build_version,
+        build_version,
+    )
     db_artifact_manifest = _create_db_migrations_archives(
         source_repo_path=repo1_path,
         build_version=build_version,
@@ -612,7 +618,7 @@ def build_backend(
         env=archive_env,
     )
 
-    return db_artifact_manifest
+    return {**db_artifact_manifest, "actions_roles": actions_roles}
 
 
 if __name__ == "__main__":

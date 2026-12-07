@@ -16,6 +16,8 @@ VM и не двигает baseline контуров.
 - runtime-архив backend;
 - архивы frontend, которые собираются для поддерживаемых контуров;
 - schema SQL-архивы для `dev`, `test`, `prod`;
+- три архива `actions_roles_<contour>_r_<version>.tar.gz`, каждый с
+  `action.json` и файлом ролей своего контура в корне;
 - `release_manifest.json` с версией релиза, commit SHA исходных репозиториев и
   описанием артефактов.
 
@@ -33,6 +35,21 @@ Data SQL из docs не собираются. В manifest сохраняется
 Такой пакет переносим как набор файлов релиза: его можно передать в runner,
 использовать для ручного SQL-продвижения TEST/PROD или хранить как описание
 конкретной сборки.
+
+## Контурные JSON actions и ролей
+
+После обновления backend source builder читает
+`fixtures/app_users/short/action.json`, `role_local.json`,
+`role_test_codm.json` и `role_prod_codm.json`. Все четыре файла должны
+существовать и содержать корректные UTF-8 JSON-массивы. DEV получает local,
+TEST — test, PROD — prod файл ролей; имена сохраняются.
+
+В каждом архиве ровно два файла без дерева fixtures. Секция
+`artifacts.actions_roles` в manifest хранит `scope=contour_specific`,
+`contours` с metadata каждого контура, имя архива, SHA256 архива и каждого JSON.
+Упаковка использует прочитанный снимок файлов, не генерирует роли и не меняет
+baseline. Полная постановка — в
+[плане решения 0002](../../agents/decisions/0002-actions-roles/work-plan.md).
 
 ## Что не входит в пакет релиза
 

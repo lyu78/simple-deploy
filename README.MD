@@ -88,7 +88,9 @@ backend commit релиза.
 - backend runtime archive;
 - frontend runtime archive;
 - `release_manifest.json` с версиями, commit SHA и SQL metadata;
-- schema SQL-архивы `db_schema_dev_*`, `db_schema_test_*`, `db_schema_prod_*`.
+- schema SQL-архивы `db_schema_dev_*`, `db_schema_test_*`, `db_schema_prod_*`;
+- контурные архивы `actions_roles_dev_*`, `actions_roles_test_*`,
+  `actions_roles_prod_*`, каждый с `action.json` и файлом ролей своего контура.
 
 SQL-скрипты данных из docs исключены из новых сборок. Отдельный источник и
 разовый процесс их сборки/применения отложены в [backlog](PRODUCT_BACKLOG.MD).
@@ -148,6 +150,8 @@ SQL-диапазон.
   release/deploy toolkit, web/API и worker-контуру.
 - `PRODUCT_BACKLOG.MD` - отдельный backlog новых продуктовых срезов поверх
   текущего CLI/API/UI.
+- [agents/decisions/README.md](agents/decisions/README.md) - реестр исследований,
+  решений, актуальных планов задач и замечаний ревью.
 - `tools-ci/README.MD` - установка и запуск основного Windows/Python runner.
 - `tools-ci/PIPELINE.MD` - технический E2E-процесс Windows/Python runner.
 - `legacy/ansible-ci/PIPELINE.MD` - legacy E2E-процесс через Ansible/WSL.
@@ -180,6 +184,8 @@ SQL-диапазон.
 - `legacy/ansible-ci/` - legacy Ansible/WSL flow.
 - `docs/` - runbooks, SQL contracts, one-off tasks, diagrams и дополнительные
   описания.
+- `agents/decisions/` - решения по задачам, планы работ, ревью и безопасные
+  материалы исследований.
 - `tests/` - тесты, разложенные по архитектурным зонам; карта лежит в
   `tests/README.MD`.
 - `tools-ci/.env.example` - пример локальной конфигурации без секретов.

@@ -65,9 +65,15 @@ def release_bundle_from_manifest(
             kind=(
                 ArtifactKindEnum.DB_DATA
                 if artifact_id == "backend_db"
+                else ArtifactKindEnum.ACTIONS_ROLES
+                if artifact_id == "actions_roles"
                 else ArtifactKindEnum.MANIFEST
             ),
-            scope=ArtifactScopeEnum.SHARED,
+            scope=(
+                ArtifactScopeEnum.CONTOUR_SPECIFIC
+                if artifact_id == "actions_roles"
+                else ArtifactScopeEnum.SHARED
+            ),
             metadata=metadata if isinstance(metadata, dict) else {},
         )
         for artifact_id, metadata in manifest.get("artifacts", {}).items()
@@ -124,17 +130,29 @@ def build_release_manifest(
         resolved_at=created_at,
         trigger_type=ReleaseTriggerTypeEnum.UNDEFINED,
     )
+    backend_db = dict(backend_artifacts or {})
+    actions_roles = backend_db.pop("actions_roles", None)
+    artifacts = [
+        ReleaseArtifactRef(
+            artifact_id="backend_db",
+            kind=ArtifactKindEnum.DB_DATA,
+            scope=ArtifactScopeEnum.SHARED,
+            metadata=backend_db,
+        ),
+    ]
+    if actions_roles is not None:
+        artifacts.append(
+            ReleaseArtifactRef(
+                artifact_id="actions_roles",
+                kind=ArtifactKindEnum.ACTIONS_ROLES,
+                scope=ArtifactScopeEnum.CONTOUR_SPECIFIC,
+                metadata=actions_roles,
+            )
+        )
     bundle = ReleaseBundle(
         build_version=build_version,
         source_snapshot=source_snapshot,
-        artifacts=(
-            ReleaseArtifactRef(
-                artifact_id="backend_db",
-                kind=ArtifactKindEnum.DB_DATA,
-                scope=ArtifactScopeEnum.SHARED,
-                metadata=backend_artifacts or {},
-            ),
-        ),
+        artifacts=tuple(artifacts),
         created_at=created_at,
         build_attempt_id=1,
     )

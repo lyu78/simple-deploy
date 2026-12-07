@@ -30,6 +30,7 @@ from simple_deploy.core.repositories import validate_build_repository_pairs
 from simple_deploy.registry.state import CONTOURS, default_state_db_path
 from simple_deploy.core.ssh import resolve_ssh_key_path, sh_quote, ssh_command
 from simple_deploy.release.artifacts import DEFAULT_MAINTENANCE_STUB_ARCHIVE
+from simple_deploy.release.actions_roles import actions_roles_release_path
 from simple_deploy.types.fields import (
     SqlTableNameString,
     SqlValidationDetailText,
@@ -803,7 +804,7 @@ def check_ssh_runtime(
         env,
         app_user,
         app_host,
-        "echo ok && command -v bash tar python find rm grep >/dev/null "
+        "echo ok && command -v bash tar python find rm grep sha256sum >/dev/null "
         "&& tar --help | grep -q -- '--strip-components'",
         "APP",
     )
@@ -1164,6 +1165,7 @@ def check_app_deploy_directories(
         ("backend release path", require_value(env, "BACKEND_RELEASE_PATH")),
         ("frontend release path", require_value(env, "FRONTEND_RELEASE_PATH")),
         ("app workdir", require_value(env, "APP_WORKDIR")),
+        ("actions/roles release path", actions_roles_release_path(env)),
     ]
     if runtime.get("backup_enabled", False):
         directories.append(

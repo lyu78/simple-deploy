@@ -423,7 +423,8 @@ class DryRunCheckRemoteTests(unittest.TestCase):
             check_app_manage_py(reporter, env)
 
         self.assertEqual(reporter.issues, [])
-        self.assertEqual(ssh_mock.call_count, 7)
+        self.assertEqual(ssh_mock.call_count, 8)
+        self.assertTrue(any("path='/opt'" in call.args[3] for call in ssh_mock.call_args_list))
 
     def test_check_http_accepts_403_and_fails_500(self):
         reporter = Reporter()

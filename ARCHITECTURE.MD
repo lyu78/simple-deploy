@@ -7,6 +7,9 @@
 
 Активные задачи и новые продуктовые срезы ведутся в `PRODUCT_BACKLOG.MD`.
 История завершенного refactoring track зафиксирована в `REFACTORING_PLAN.MD`.
+Исследования и решения по отдельным задачам ведутся в
+[agents/decisions](agents/decisions/README.md); актуальная постановка каждой
+задачи хранится в её `work-plan.md`.
 
 Документ нужен, чтобы не смешивать разные понятия: релиз как желание
 обновиться, релиз как набор архивов, релиз как запись в SQLite и релиз как
@@ -297,6 +300,7 @@ Component не равен source repository и не равен машине. В 
 - DB schema SQL archive;
 - DB data insert SQL archive;
 - DB data update_parallel SQL archive;
+- контурный archive actions и ролей;
 - maintenance stub archive;
 - `release_manifest.json`.
 
@@ -318,7 +322,8 @@ Artifact описывает имя, тип, локальный путь, цел�
 
 Текущее разделение:
 
-- contour-specific artifacts: DB schema migrations и frontend builds;
+- contour-specific artifacts: DB schema migrations, frontend builds и
+  actions/roles JSON archives;
 - shared artifacts: backend archive, DB data insert SQL archive и DB data
   update SQL archive.
 
@@ -969,8 +974,9 @@ application services:
     TEST. Нельзя собрать или продвинуть PROD без успешного TEST.
 16. `DeploymentLandscape` не версионируется по релизам: конфигурация контура
     стабильна между релизами и меняется отдельно через runtime/config.
-17. Текущий artifact scope: contour-specific - schema migrations и frontend
-    builds; shared - backend archive, DB data insert и DB data update.
+17. Текущий artifact scope: contour-specific - schema migrations, frontend
+    builds и actions/roles JSON archives; shared - backend archive, DB data
+    insert и DB data update.
 18. Contour-specific artifact для чужого контура считается неподходящим по
     контракту manifest/resolver и должен приводить к hard fail до размещения.
 19. Виртуальные машины учитываются отдельно от контуров: app VM может
@@ -985,6 +991,21 @@ application services:
 22. Registry/storage schema держим в 3НФ: свойства релиза, source snapshot,
     bundle-а, attempts и contour state не дублируются как источники истины.
     Денормализация допустима только в read models, DTO и HTTP responses.
+23. На этапе build формируются три контурных архива actions и ролей: по одному
+    для DEV, TEST и PROD, с двумя JSON в каждом. На этапе deploy файлы выбранного
+    контура размещаются непосредственно в родительском каталоге кода.
+    Подробный контракт зафиксирован в
+    [плане решения 0002](agents/decisions/0002-actions-roles/work-plan.md);
+    реализация включена в builder и Windows deploy runner.
+
+### Контурные архивы actions и ролей
+
+Дата согласования: 2026-12-07. Статус: реализовано в builder и Windows runner;
+проверки и ограничения отражены в плане решения 0002.
+Подробная постановка перенесена в
+[work-plan.md решения 0002](agents/decisions/0002-actions-roles/work-plan.md).
+Обоснование и история уточнений доступны через
+[decision](<agents/decisions/0002 - Контурные архивы actions и ролей.md>).
 
 ## Открытые архитектурные вопросы
 
